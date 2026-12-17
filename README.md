@@ -5,8 +5,13 @@ Unofficial fan project. Animated territory-change recaps of Path of Exile 2's
 animated map, chart cards, and a written voiceover script per episode.
 No face, no on-camera commentary.
 
-Channel name: **The War Table** (Dom's pick, 2026-12-17, with his logo).
-Logo, palette and brand exports are in `BRANDING.md` and `assets/brand/`.
+Channel name: **Wraeclast War Room** (locked by Dom Dec 17, 2026).
+The War Atlas was dropped, already an active channel. The War Table
+(cc brand) is the alternate.
+
+Brand assets in `BRANDING.md` and `assets/brand/` currently use The War
+Table and Dom's War Table logo. Which name stands is Dom's call; the name in
+code comes from one setting (`WAR_CHANNEL_NAME`).
 
 ## Data source
 
