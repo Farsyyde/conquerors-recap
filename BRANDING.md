@@ -17,13 +17,14 @@ outro is "That's the week in the War Room."
 
 ## Logo
 
-Dom is supplying a new Wraeclast War Room logo. Until it lands, the files in
-`assets/brand/` are his earlier War Table logo and its exports. The look
-stays the same: a round dark badge, an open parchment map, and three banners
-above it (red lion, gold tower, teal fleur-de-lis) that line up with the
-three factions, so the logo's colors are the faction colors everywhere else.
+Dom's Wraeclast War Room logo (sent 2026-12-17) is the channel's logo. It
+replaced his earlier War Table logo, which is retired and no longer used
+anywhere. The logo is a round dark badge with an open parchment map, the
+name in cream serif capitals, and three banners above the map (red lion,
+gold tower, teal fleur-de-lis) that line up with the three factions, so the
+logo's colors are the faction colors everywhere else.
 
-Whatever logo Dom sends is kept unchanged as `assets/brand/logo_original.png`.
+Dom's file is kept unchanged as `assets/brand/logo_original.png`.
 Every export is cut to the round badge so soft corners drop out.
 
 ## Look

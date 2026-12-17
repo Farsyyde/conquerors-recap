@@ -10,8 +10,7 @@ The War Atlas was dropped, already an active channel. The War Table
 (cc brand) is the alternate.
 
 The name in code comes from one setting (`WAR_CHANNEL_NAME`). Brand notes
-are in `BRANDING.md`; the logo files in `assets/brand/` are being replaced
-with Dom's new Wraeclast War Room logo.
+are in `BRANDING.md`; the logo files in `assets/brand/` come from Dom's Wraeclast War Room logo.
 
 ## Data source
 
