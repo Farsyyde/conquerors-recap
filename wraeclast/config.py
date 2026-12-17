@@ -31,6 +31,6 @@ OUT_DIR = Path(os.environ.get("WAR_OUT", ROOT / "out"))
 FAN_LABEL = "Unofficial fan project. Not affiliated with Grinding Gear Games."
 
 # Working channel name, shown in every frame header. Change it here.
-CHANNEL_NAME = os.environ.get("WAR_CHANNEL_NAME", "The War Table")
+CHANNEL_NAME = os.environ.get("WAR_CHANNEL_NAME", "Wraeclast War Room")
 
 FACTIONS = ["Karui", "Maraketh", "Ezomyte"]

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- macOS launchd job. Edit the two paths, then:
-     cp deploy/com.wartable.ingest.plist ~/Library/LaunchAgents/
-     launchctl load ~/Library/LaunchAgents/com.wartable.ingest.plist -->
+     cp deploy/com.wraeclastwarroom.ingest.plist ~/Library/LaunchAgents/
+     launchctl load ~/Library/LaunchAgents/com.wraeclastwarroom.ingest.plist -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.wartable.ingest</string>
+  <key>Label</key><string>com.wraeclastwarroom.ingest</string>
   <key>WorkingDirectory</key><string>/Users/YOU/wraeclast-war</string>
   <key>ProgramArguments</key>
   <array><string>/usr/bin/python3</string><string>-m</string><string>wraeclast</string><string>ingest</string></array>

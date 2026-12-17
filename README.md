@@ -9,9 +9,9 @@ Channel name: **Wraeclast War Room** (locked by Dom Dec 17, 2026).
 The War Atlas was dropped, already an active channel. The War Table
 (cc brand) is the alternate.
 
-Brand assets in `BRANDING.md` and `assets/brand/` currently use The War
-Table and Dom's War Table logo. Which name stands is Dom's call; the name in
-code comes from one setting (`WAR_CHANNEL_NAME`).
+The name in code comes from one setting (`WAR_CHANNEL_NAME`). Brand notes
+are in `BRANDING.md`; the logo files in `assets/brand/` are being replaced
+with Dom's new Wraeclast War Room logo.
 
 ## Data source
 

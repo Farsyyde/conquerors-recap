@@ -2,29 +2,29 @@
 
 ## Name
 
-**The War Table** (Dom's pick, 2026-12-17, matching his logo). It puts the
-viewer at the commanders' table looking down at the map, which is exactly
-what every episode shows. It is easy to say in a voiceover and keeps GGG's
-trademarks out of the channel name. Put the game in titles and tags instead,
-where search picks it up.
+**Wraeclast War Room** (Dom's pick, locked 2026-12-17). The War Table was the
+earlier pick and is the alternate. It says what the channel is, a room where
+the castle war gets read every day, and stays clear of GGG's trademarks
+(Wraeclast is the setting, not the game's name). Put "Path of Exile 2" in
+titles and tags instead, where search picks it up.
 
-Handle ideas: @TheWarTable, then @WarTablePoE or @WarTableRecaps as
-fallbacks. "War table" is a common phrase, so check each is free on YouTube,
-X and TikTok before settling.
+Handle ideas: @WraeclastWarRoom, then @WarRoomPoE or @WraeclastWar as
+fallbacks. Check each is free on YouTube, X and TikTok before settling.
 
-Where the name is spoken: every episode opens "This is the War Table." The
-daily outro is "That's the War Table for today." and the weekly outro is
-"That's the week at the War Table."
+Where the name is spoken: every episode opens "This is the Wraeclast War
+Room." The daily outro is "That's today from the War Room." and the weekly
+outro is "That's the week in the War Room."
 
 ## Logo
 
-Dom's logo: a round dark badge, "THE WAR TABLE" under an open parchment map,
-with three banners above it (red lion, gold tower, teal fleur-de-lis). The
-three banners line up with the three factions, so the logo's colors are the
-faction colors everywhere else.
+Dom is supplying a new Wraeclast War Room logo. Until it lands, the files in
+`assets/brand/` are his earlier War Table logo and its exports. The look
+stays the same: a round dark badge, an open parchment map, and three banners
+above it (red lion, gold tower, teal fleur-de-lis) that line up with the
+three factions, so the logo's colors are the faction colors everywhere else.
 
-The original is kept unchanged as `assets/brand/logo_original.png`. Its
-corners are soft gray, so every export is cut to the round badge.
+Whatever logo Dom sends is kept unchanged as `assets/brand/logo_original.png`.
+Every export is cut to the round badge so soft corners drop out.
 
 ## Look
 
