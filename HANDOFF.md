@@ -1,0 +1,67 @@
+# HANDOFF: cc build brief
+
+Malfoy runs point. cc: implement on a branch, open a PR, Malfoy reviews
+and merges. Dom already handed cc the original prompt; this file is the
+canonical brief. If anything conflicts, this file wins.
+
+## Verified facts (2026-12-17)
+
+- Endpoint live: `GET https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast`
+- Response: `{"data": [...99 castles...], "meta": {"last_update": "..."}}`
+- Castle fields: `index`, `block_x`, `block_y`, `captured` (ISO),
+  `faction` (Karui/Maraketh/Ezomyte), `account`, `relative_strength`,
+  `commanders`, `adjacent_castle_indices`, `flags` (e.g. `{"UnderAttack": true}`)
+- At verification: Ezomyte 45, Maraketh 33, Karui 21, 2 UnderAttack.
+- Live Cache-Control was `max-age=29`, not 300. Poll every 5 minutes
+  anyway, one server-side job, exponential backoff on 429/5xx, send a
+  descriptive User-Agent identifying the fan project.
+- No event history upstream. We store snapshots and diff.
+
+## Phase 1 (do this first, one PR)
+
+Ingestion + diff engine only. No rendering yet.
+
+- Python 3, stdlib preferred. SQLite via `sqlite3`. No heavy deps
+  without flagging in the PR.
+- `ingest.py`: fetch once, validate shape (99 castles expected but do
+  not hard-fail on count change; log it), store raw JSON + parsed rows
+  with fetch timestamp and `meta.last_update`. Idempotent: same
+  `last_update` twice stores one snapshot.
+- Scheduler entry point that loops every 5 minutes with backoff, plus a
+  `--once` mode for cron/systemd timers. Deployment target TBD by Dom;
+  keep it runnable anywhere (no cloud-specific code).
+- `diff.py`: given two snapshots or a time window, report:
+  - ownership flips (castle, from faction, to faction, captured time)
+  - under-attack starts and ends
+  - net land gained/lost per faction
+  - longest-held castles (by `captured`, current holders)
+  - biggest strength/commander swings (nice to have)
+- Output: JSON + a human-readable markdown summary. The episode
+  generator will consume the JSON later, so keep the schema clean and
+  documented in the PR.
+- Tests: fixture snapshots (synthetic, no real owner handles needed),
+  covering flip detection, flag start/end, idempotent ingest, and a
+  malformed-response case. Tests must run offline.
+- `.gitignore` for the SQLite DB and snapshot dumps. Do not commit live
+  snapshot data.
+
+## Guardrails
+
+- Unofficial fan project label in any output surface. Display
+  "last updated" wherever data is shown.
+- GGG Terms of Use section 22. No charging/monetization code.
+- Owner handles are public feed data; show them in recaps only as the
+  feed provides them. No scraping beyond this endpoint.
+- Secrets: none needed. Keep it that way.
+
+## Later phases (not yet, wait for Malfoy's go)
+
+2. Static map render (Atlas X/Y + adjacency, faction colors, dark
+   medieval war-map, phone-readable).
+3. Animation, ffmpeg vertical/horizontal export, chart cards.
+4. Episode generator: daily/weekly template, voiceover script, timed
+   scene list.
+
+## Status
+
+- 2026-12-17: repo created by Malfoy, API verified live. Phase 1 open.
