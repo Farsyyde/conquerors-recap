@@ -1,0 +1,16 @@
+# systemd unit for a Linux VPS. Edit the paths, then:
+#   sudo cp deploy/wraeclast-ingest.service /etc/systemd/system/
+#   sudo systemctl enable --now wraeclast-ingest
+[Unit]
+Description=Wraeclast castle war feed collector (one poll every 5 minutes)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/wraeclast-war
+ExecStart=/usr/bin/python3 -m wraeclast ingest --loop
+Restart=always
+RestartSec=60
+# Environment=WAR_CONTACT=https://youtube.com/@yourchannel
+
+[Install]
+WantedBy=multi-user.target
