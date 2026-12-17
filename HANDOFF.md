@@ -65,3 +65,5 @@ Ingestion + diff engine only. No rendering yet.
 ## Status
 
 - 2026-12-17: repo created by Malfoy, API verified live. Phase 1 open.
+
+- 2026-12-17: channel name locked: Wraeclast War Room. PR #1 review parked until after Fellowship submit (Dec 18) unless Dom says otherwise.

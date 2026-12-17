@@ -5,8 +5,9 @@ Unofficial fan project. Animated territory-change recaps of Path of Exile 2's
 animated map, chart cards, and a written voiceover script per episode.
 No face, no on-camera commentary.
 
-Channel name candidates: **The War Atlas**, Wraeclast War Room, Castlefall
-Recaps. Working pick: The War Atlas.
+Channel name: **Wraeclast War Room** (locked by Dom Dec 17, 2026).
+The War Atlas was dropped, already an active channel. The War Table
+(cc brand) is the alternate.
 
 ## Data source
 
