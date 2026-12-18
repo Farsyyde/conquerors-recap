@@ -4,7 +4,9 @@
     python -m wraeclast import FILE.json           store a saved feed JSON as a snapshot
     python -m wraeclast diff [--hours 24] [--format md|json] [--out FILE]
                                                    war report for a window
-    python -m wraeclast map [--out map.png]        static map of the latest snapshot
+    python -m wraeclast map [--vertical | --both] [--hours 24] [--out FILE]
+                                                   static map of the latest snapshot
+    python -m wraeclast map --from-json FILE.json  static map of a saved feed response
     python -m wraeclast episode daily|weekly [--render] [--only vertical|horizontal]
     python -m wraeclast sample [--days 8]          build a fake war for testing
 
@@ -21,6 +23,53 @@ from pathlib import Path
 from . import config
 
 NO_SNAPSHOTS = "no snapshots stored yet; run ingest first"
+
+
+def _map(a):
+    """Render the static map from the database or a saved feed response."""
+    try:
+        from .render import static_map
+    except ImportError as e:
+        raise SystemExit(f"map rendering needs Pillow: pip install -r requirements.txt ({e})")
+    from . import diff, store, summary
+
+    report = json.loads(Path(a.diff).read_text()) if a.diff else None
+    if a.from_json:
+        payload = json.loads(Path(a.from_json).read_text())
+        store.validate_payload(payload)
+        castles = static_map.castles_from_payload(payload)
+        last_update = (payload.get("meta") or {}).get("last_update")
+        sample = False
+        if a.hours:
+            raise SystemExit("--hours needs the database; use --diff FILE with --from-json")
+    else:
+        if not Path(config.DB_PATH).exists():
+            raise SystemExit(NO_SNAPSHOTS)
+        con = store.connect(config.DB_PATH)
+        last = store.latest_snapshot(con)
+        if last is None:
+            raise SystemExit(NO_SNAPSHOTS)
+        castles = store.castles_of(con, last["id"])
+        last_update = last.get("feed_updated_at") or last["fetched_at"]
+        sample = store.is_sample(con)
+        if a.hours:
+            end = diff.parse_ts(last["fetched_at"])
+            r = diff.period_report(con, diff.iso(end - timedelta(hours=a.hours)), diff.iso(end))
+            report = summary.public_report(r, sample=sample)
+
+    kinds = ["landscape", "vertical"] if a.both else ["vertical" if a.vertical else "landscape"]
+    for kind in kinds:
+        img, layout = static_map.render_map(castles, kind, last_update, diff=report,
+                                            sample=sample, labels=a.labels)
+        if a.out and not a.both:
+            out = Path(a.out)
+        else:
+            stem = Path(a.out).with_suffix("") if a.out else config.OUT_DIR / "map_latest"
+            out = Path(f"{stem}_{kind}.png")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        img.save(out)
+        print(f"wrote {out} ({len(layout['castles'])} castles)")
+    return 0
 
 
 def main(argv=None):
@@ -40,14 +89,19 @@ def main(argv=None):
     p.add_argument("--end", help="window end, ISO UTC (default: latest snapshot)")
     p.add_argument("--format", choices=["md", "json"], default="md")
     p.add_argument("--out", help="write to this file instead of printing")
-    # Rendering, episodes and the sample war are later build phases; their
+    # Episodes and the sample war are later build phases; their
     # commands only appear when those modules are present.
     has = lambda m: importlib.util.find_spec(f"wraeclast.{m}") is not None  # noqa: E731
-    if has("render"):
-        p = sub.add_parser("map")
-        p.add_argument("--out", default=None)
-        p.add_argument("--vertical", action="store_true")
-        p.add_argument("--labels", action="store_true", help="print castle numbers on the map")
+    p = sub.add_parser("map", help="static map image of one snapshot (needs Pillow)")
+    o = p.add_mutually_exclusive_group()
+    o.add_argument("--vertical", action="store_true", help="1080x1920 for Shorts (default 1920x1080)")
+    o.add_argument("--both", action="store_true", help="write both sizes")
+    p.add_argument("--from-json", metavar="FILE", help="draw a saved feed response instead of the database")
+    d = p.add_mutually_exclusive_group()
+    d.add_argument("--hours", type=float, help="also show castles won and lost in the last N hours")
+    d.add_argument("--diff", metavar="FILE", help="war report JSON from `diff --format json` to show")
+    p.add_argument("--out", help="output PNG (with --both, used as the stem for both files)")
+    p.add_argument("--labels", action="store_true", help="print castle numbers on the map")
     if has("episode"):
         p = sub.add_parser("episode")
         p.add_argument("kind", choices=["daily", "weekly"])
@@ -76,6 +130,9 @@ def main(argv=None):
         from . import sample
         return sample.run(days=a.days)
 
+    if a.cmd == "map":
+        return _map(a)
+
     con = store.connect(config.DB_PATH)
     if a.cmd == "diff":
         from . import summary
@@ -92,27 +149,6 @@ def main(argv=None):
             print("wrote", a.out)
         else:
             print(text)
-        return 0
-    if a.cmd == "map":
-        from .render import common as C
-        from .render.scenes import Stage
-        last = store.latest_snapshot(con)
-        if last is None:
-            raise SystemExit(NO_SNAPSHOTS)
-        r = diff.period_report(con, last["fetched_at"], last["fetched_at"])
-        st = Stage(r, "vertical" if a.vertical else "horizontal", store.is_sample(con))
-        colors, owners, att, moon, _ = st._end_state()
-        from PIL import Image
-        img = st.bg.copy()
-        x0, y0, _, _ = st.L["map"]
-        img.paste(st.map.render(colors, owners, att, moon, labels=a.labels), (x0, y0))
-        st.header(img, "Front lines as of the latest snapshot", C.fmt_ts(last["fetched_at"]))
-        st.territory_bar(img, st.counts_at(owners))
-        st.finish(img)
-        out = Path(a.out or config.OUT_DIR / "map_latest.png")
-        out.parent.mkdir(parents=True, exist_ok=True)
-        img.save(out)
-        print(out)
         return 0
     if a.cmd == "episode":
         from . import episode

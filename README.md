@@ -77,6 +77,27 @@ other than 99 is stored but logged as a warning.
 
 The diff JSON schema is documented at the top of `wraeclast/summary.py`.
 
+## Making a map (phase 2: static war map)
+
+The map needs Pillow, the only extra dependency. Ingestion and diff still run
+on the standard library alone.
+
+```
+pip install -r requirements.txt
+python -m wraeclast map                         # out/map_latest_landscape.png (1920x1080)
+python -m wraeclast map --vertical              # out/map_latest_vertical.png (1080x1920)
+python -m wraeclast map --both --hours 24       # both sizes, with flips in the last 24 hours
+python -m wraeclast map --from-json saved.json --out map.png   # from a saved feed response
+```
+
+The map uses the latest stored snapshot. `--hours N` adds castles won and lost
+per faction over that window; with `--from-json` use `--diff report.json`
+instead (a report from `diff --format json`). `--out` is the file name for one
+size, or a name stem for `--both`. `--labels` prints castle numbers on the map.
+Set `WAR_FLIP_Y=1` if the live map turns out upside down compared to the
+Atlas. Every map carries the last updated time and the unofficial fan project
+label. Maps from the built-in sample war are stamped SAMPLE DATA.
+
 ## Roles
 
 Malfoy runs point: briefs in HANDOFF.md, reviews diffs, runs tests,
