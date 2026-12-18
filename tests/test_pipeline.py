@@ -93,6 +93,27 @@ class DiffTests(unittest.TestCase):
         self.assertIn(config.FAN_LABEL, md)
         self.assertIn("Last updated", md)
 
+    def test_flip_before_window_is_not_counted(self):
+        # Polled at 23:58, castle 0 fell at 23:59, next poll at 00:05. The
+        # 00:00 to 00:10 window must not claim that flip.
+        self.put("2026-12-16T23:58:00Z", [castle(0, "Karui"), castle(1, "Ezomyte")])
+        self.put("2026-12-17T00:05:00Z", [castle(0, "Maraketh", cap="2026-12-16T23:59:00Z"), castle(1, "Ezomyte")])
+        r = diff.period_report(self.con, "2026-12-17T00:00:00Z", "2026-12-17T00:10:00Z")
+        self.assertEqual(r["flips"], [])
+        self.assertEqual(len(r["pre_window"]), 1)
+        self.assertEqual(r["swings"]["Maraketh"]["start"], 1)
+        self.assertEqual(r["swings"]["Maraketh"]["net"], 0)
+        from wraeclast import summary
+        pub = summary.public_report(r, sample=False)
+        self.assertEqual(pub["before_window"][0]["castle"], 0)
+        self.assertIn("left out of these counts", summary.to_markdown(pub))
+
+    def test_diff_on_empty_db_exits_cleanly(self):
+        from wraeclast.__main__ import main
+        with self.assertRaises(SystemExit) as cm:
+            main(["--db", str(Path(self.tmp.name) / "empty.sqlite3"), "diff"])
+        self.assertIn("run ingest first", str(cm.exception.code))
+
 
 class IngestTests(unittest.TestCase):
     def setUp(self):
@@ -109,7 +130,9 @@ class IngestTests(unittest.TestCase):
     def test_malformed_responses_are_logged_not_stored(self):
         from wraeclast import ingest
         bad = [b"<html>Service Unavailable</html>", b"[]", b'{"meta": {}}',
-               b'{"data": [{"faction": "Karui"}]}', b'{"data": [{"index": 1}]}']
+               b'{"data": [{"faction": "Karui"}]}', b'{"data": [{"index": 1}]}',
+               b'{"data": [{"index": 1, "faction": "Karui", "flags": ["UnderAttack"]}]}',
+               b'{"data": [{"index": 1, "faction": "Karui", "captured": "yesterday"}]}']
         for body in bad:
             msg = ingest.store_body(self.con, body, "2026-12-17T00:00:00Z")
             self.assertTrue(msg.startswith("bad payload"), msg)

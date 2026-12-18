@@ -43,7 +43,11 @@ identified by the feed's `index`.
      "strength_delta": float, "commanders_from": int | null, "commanders_to": int | null,
      "commanders_delta": int}
   ],
-  "castles_added": [int], "castles_removed": [int]
+  "castles_added": [int], "castles_removed": [int],
+  "before_window": [                    # captures first seen this window but
+    {"castle": int, "type": "flip" | "retaken",   # timed before it starts; not
+     "faction": str, "captured": str}             # counted in flips or land
+  ]
 }
 """
 from . import config
@@ -95,6 +99,11 @@ def public_report(r: dict, sample: bool = False) -> dict:
                             for s in r.get("strength_swings", [])],
         "castles_added": [e["idx"] for e in ev if e["type"] == "castle_added"],
         "castles_removed": [e["idx"] for e in ev if e["type"] == "castle_removed"],
+        "before_window": [
+            {"castle": e["idx"], "type": e["type"], "faction": e.get("to") or e.get("faction"),
+             "captured": e["at"]}
+            for e in r.get("pre_window", [])
+        ],
     }
 
 
@@ -131,6 +140,10 @@ def to_markdown(p: dict, max_rows: int = 15) -> str:
         out.append("No castle changed hands.")
     if p["retaken"]:
         out += ["", f"Also {len(p['retaken'])} castles were lost and won back between polls."]
+    if p["before_window"]:
+        n = len(p["before_window"])
+        out += ["", f"{n} capture{'s' if n != 1 else ''} timed before this window started "
+                "were left out of these counts."]
     if p["most_contested"]:
         out += ["", "Most contested: " + ", ".join(
             f"Castle {c['castle']} ({c['flips']} flips)" for c in p["most_contested"]) + "."]

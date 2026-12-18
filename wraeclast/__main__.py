@@ -20,6 +20,8 @@ from pathlib import Path
 
 from . import config
 
+NO_SNAPSHOTS = "no snapshots stored yet; run ingest first"
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="wraeclast")
@@ -78,6 +80,8 @@ def main(argv=None):
     if a.cmd == "diff":
         from . import summary
         last = store.latest_snapshot(con)
+        if last is None:
+            raise SystemExit(NO_SNAPSHOTS)
         end = diff.parse_ts(a.end) if a.end else diff.parse_ts(last["fetched_at"])
         start = a.start or diff.iso(end - timedelta(hours=a.hours))
         r = diff.period_report(con, start, diff.iso(end))
@@ -93,6 +97,8 @@ def main(argv=None):
         from .render import common as C
         from .render.scenes import Stage
         last = store.latest_snapshot(con)
+        if last is None:
+            raise SystemExit(NO_SNAPSHOTS)
         r = diff.period_report(con, last["fetched_at"], last["fetched_at"])
         st = Stage(r, "vertical" if a.vertical else "horizontal", store.is_sample(con))
         colors, owners, att, moon, _ = st._end_state()

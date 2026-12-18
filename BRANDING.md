@@ -58,7 +58,8 @@ game art in branding.
 
 ## Assets in `assets/brand/`
 
-Rebuild them with `python -m wraeclast.brand [map.png]`.
+They were built from `logo_original.png` by a brand script that is not in
+this repo yet; it arrives with the rendering phase.
 
 - `logo_original.png`: Dom's file, unchanged.
 - `logo_round.png` (1200x1200): the badge with a transparent outside. Used as

@@ -14,8 +14,10 @@ FEED_URL = os.environ.get(
     "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast",
 )
 
-# The feed sends Cache-Control: max-age=300, so one poll every 5 minutes is
-# the most we ever ask for. Never lower this below 300.
+# One poll every 5 minutes is the most we ever ask for, as agreed for this
+# project. The live feed sent Cache-Control: max-age=29 when checked, so its
+# cache allows faster polling, but we stay at 300 seconds to keep load on
+# GGG's servers low. Never lower this below 300.
 POLL_SECONDS = max(300, int(os.environ.get("WAR_POLL_SECONDS", "300")))
 
 # Identify the project honestly. Set WAR_CONTACT to a URL or handle so GGG

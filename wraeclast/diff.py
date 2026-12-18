@@ -11,6 +11,10 @@ Events:
   flag_end      a flag turned off. For under_attack we also note whether the
                 castle held (siege repelled) or fell.
 
+A flip or retake whose captured time falls before the window start happened
+in the previous window, even though we first saw it in this one. period_report
+lists those under "pre_window" and leaves them out of the window's counts.
+
 The live feed uses flag keys like {"UnderAttack": true}. Keys are normalized
 by name (UnderAttack becomes under_attack, anything with blood or moon becomes
 blood_moon) and any other flag is tracked under its own snake_case name.
@@ -19,6 +23,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 from . import config, store
+
+NO_SNAPSHOTS = "no snapshots stored yet; run ingest first"
 
 
 def parse_ts(s: str | None):
@@ -89,7 +95,7 @@ def period_report(con, start: str, end: str) -> dict:
     snaps = store.snapshots_between(con, start, end)
     base = store.snapshot_before(con, start) or (snaps[0] if snaps else None)
     if not base:
-        raise SystemExit("no snapshots stored yet; run ingest first")
+        raise SystemExit(NO_SNAPSHOTS)
     snaps = [s for s in snaps if s["id"] != base["id"]]
 
     first = store.castles_of(con, base["id"])
@@ -101,6 +107,20 @@ def period_report(con, start: str, end: str) -> dict:
         prev = cur
     last = prev
     last_snap = snaps[-1] if snaps else base
+
+    # The base snapshot is the last poll at or before the window start, so the
+    # first comparison can catch a capture that happened after that poll but
+    # before the window began (its captured time says so). Those belong to the
+    # previous window: move them out of this window's events and count them as
+    # part of the starting state, so start + gained - lost still equals end.
+    pre_window = [e for e in events if e["type"] in ("flip", "retaken") and e["at"] < start]
+    if pre_window:
+        events = [e for e in events if e not in pre_window]
+        first = {i: dict(c) for i, c in first.items()}
+        for e in pre_window:
+            if e["type"] == "flip" and e["idx"] in first:
+                first[e["idx"]].update(faction=e["to"], account=e.get("to_account"))
+        timeline[0] = (timeline[0][0], faction_counts(first))
 
     flips = [e for e in events if e["type"] == "flip"]
     gained, lost = Counter(e["to"] for e in flips), Counter(e["from"] for e in flips)
@@ -167,6 +187,7 @@ def period_report(con, start: str, end: str) -> dict:
         "feed_last_update": last_snap.get("feed_updated_at"),
         "snapshot_count": len(snaps) + 1,
         "events": events, "flips": flips, "top_flips": top_flips,
+        "pre_window": pre_window,
         "most_contested": flip_count.most_common(5),
         "swings": swings, "leader": leader, "biggest_swing": biggest,
         "longest_holds": holds[:10],

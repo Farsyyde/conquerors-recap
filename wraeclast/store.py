@@ -86,6 +86,17 @@ class BadPayload(ValueError):
     """The feed answered, but not in the shape we expect."""
 
 
+def _parses_as_time(s) -> bool:
+    """True if s reads as an ISO 8601 time the way the diff engine reads it."""
+    if not isinstance(s, str):
+        return False
+    try:
+        datetime.strptime(s[:19], "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return False
+    return True
+
+
 def validate_payload(payload) -> list[str]:
     """Raise BadPayload if the response cannot be stored. Return a list of
     warnings for things that are odd but storable (like a castle count that
@@ -108,6 +119,12 @@ def validate_payload(payload) -> list[str]:
         seen.add(idx)
         if not c.get("faction"):
             raise BadPayload(f"castle {idx} has no faction")
+        flags = c.get("flags")
+        if flags is not None and not isinstance(flags, dict):
+            raise BadPayload(f"castle {idx} has 'flags' that is not an object")
+        cap = c.get("captured")
+        if cap is not None and not _parses_as_time(cap):
+            raise BadPayload(f"castle {idx} has a 'captured' time that does not parse: {cap!r}"[:200])
     warnings = []
     if len(data) != EXPECTED_CASTLES:
         warnings.append(f"castle count is {len(data)}, expected {EXPECTED_CASTLES}")
