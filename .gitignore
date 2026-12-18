@@ -1,4 +1,13 @@
 *.db
 *.sqlite
+*.sqlite3*
 snapshots/
 __pycache__/
+*.pyc
+# Local data and outputs: the database, collector state and rendered files
+# stay on the machine that runs them.
+data/
+out/
+ingest_state.json
+ingest.lock
+*.log

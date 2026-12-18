@@ -9,6 +9,9 @@ Channel name: **Wraeclast War Room** (locked by Dom Dec 17, 2026).
 The War Atlas was dropped, already an active channel. The War Table
 (cc brand) is the alternate.
 
+The name in code comes from one setting (`WAR_CHANNEL_NAME`). Brand notes
+are in `BRANDING.md`; the logo files in `assets/brand/` come from Dom's Wraeclast War Room logo.
+
 ## Data source
 
 `GET https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast`
@@ -45,6 +48,34 @@ charging for anything. No monetization assumptions in the build.
 
 Dark medieval war-map: dark UI, parchment textures, faction colors,
 subtle siege motifs, readable on a phone screen.
+
+## Running it (phase 1: ingestion and diff)
+
+Python 3.10 or newer, standard library only. No keys or secrets.
+
+```
+python -m wraeclast ingest --once        # one polite fetch (for cron or a systemd timer)
+python -m wraeclast ingest --loop        # or keep polling every 5 minutes
+python -m wraeclast diff --hours 24      # markdown war report for the last 24 hours
+python -m wraeclast diff --hours 168 --format json --out week.json
+python -m wraeclast import saved.json    # store a saved feed response as a snapshot
+python -m unittest discover -s tests     # offline tests
+```
+
+Snapshots go to `data/war.sqlite3` (ignored by git). Add `--db PATH` before the
+command to use another database. Optional settings: `WAR_CONTACT` (a URL or
+email added to the User-Agent so GGG can reach the project) and `WAR_DB`.
+
+Ingestion rules: at most one request per 5 minutes (a lock file stops two
+collectors running at once), conditional requests with ETag and
+Last-Modified, exponential backoff on 429 and 5xx that honors Retry-After,
+and a malformed response is logged and skipped, never stored. A castle count
+other than 99 is stored but logged as a warning.
+
+`deploy/` has a systemd unit (Linux VPS or Raspberry Pi) and a launchd job
+(Mac). Where the collector runs is still Dom's call.
+
+The diff JSON schema is documented at the top of `wraeclast/summary.py`.
 
 ## Roles
 
