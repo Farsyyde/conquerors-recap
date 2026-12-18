@@ -1,0 +1,3 @@
+# Ingestion and diff use the Python standard library only.
+# The map renderer (python -m wraeclast map) needs Pillow.
+Pillow>=10.1
