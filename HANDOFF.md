@@ -88,3 +88,36 @@ rename done in code and assets. Fix these on the PR branch, rerun
 Nice-to-have same pass: validate flags is a dict and captured
 parses in validate_payload; note/handle pre-window flip
 attribution in period_report.
+
+## Phase 2 brief: static map render (Dec 18, 2026)
+
+Collector is covered: Malfoy's cron captures snapshots every
+5 minutes. No VPS for now. Phase 2 is GO.
+
+Build a static map renderer on a branch, PR for Malfoy's review:
+
+- Input: one snapshot (castles with block_x/block_y, faction,
+  adjacency, flags). Use a fixture or a live --once fetch for
+  dev; do not commit snapshot data or the DB.
+- Output: PNG, dark medieval war-map. Faction colors distinct
+  and colorblind-safe-ish, castles as nodes sized by relative
+  strength, adjacency as faint lines, under-attack castles
+  marked visibly (ring or icon), blood moon flag if present.
+- Two sizes: 1920x1080 landscape and 1080x1920 vertical
+  (Shorts). Phone-readable labels: faction territory counts
+  and "last updated" timestamp on the image, plus
+  "Unofficial fan project" label.
+- Territory summary strip: castles per faction, flips in
+  period if diff data is passed in (optional arg).
+- Pure Python stdlib preferred; Pillow is acceptable if
+  declared in requirements. No new network calls beyond the
+  existing ingest path.
+- Tests: render from a synthetic fixture, assert PNG exists,
+  dimensions correct, all 99 fixture castles drawn (count
+  check via returned layout data, not pixels).
+- Keep design dark, parchment accents, no game assets, no
+  GGG art. Original drawing only.
+
+Voice/cadence decided Dec 18: AI narrator rendered by Malfoy,
+daily shorts + weekly recap. Episode generator is Phase 3,
+wait for Malfoy's go after the map merges.
