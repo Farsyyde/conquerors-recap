@@ -67,3 +67,24 @@ Ingestion + diff engine only. No rendering yet.
 - 2026-12-17: repo created by Malfoy, API verified live. Phase 1 open.
 
 - 2026-12-17: channel name locked: Wraeclast War Room. PR #1 review parked until after Fellowship submit (Dec 18) unless Dom says otherwise.
+
+## PR #1 review: fix list for cc (Dec 18, 2026)
+
+Reviewed at head 95cadbf. Ingestion/diff match spec, tests 9/9,
+rename done in code and assets. Fix these on the PR branch, rerun
+`python -m unittest discover -s tests`, push. Then it merges.
+
+1. .gitignore: add data/, out/, *.sqlite3*. The default DB
+   data/war.sqlite3 is currently committable; the PR body claim
+   that this was done is wrong at head.
+2. diff on empty DB tracebacks (TypeError at __main__.py:81).
+   Guard latest_snapshot being None, print the friendly message.
+3. BRANDING.md references python -m wraeclast.brand, not in the
+   PR. Ship it or remove the line.
+4. config.py comment: live Cache-Control was max-age=29, not 300.
+5. Update PR title/body: channel is Wraeclast War Room, logo
+   already swapped in 95cadbf.
+
+Nice-to-have same pass: validate flags is a dict and captured
+parses in validate_payload; note/handle pre-window flip
+attribution in period_report.
