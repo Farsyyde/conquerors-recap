@@ -98,6 +98,31 @@ Set `WAR_FLIP_Y=1` if the live map turns out upside down compared to the
 Atlas. Every map carries the last updated time and the unofficial fan project
 label. Maps from the built-in sample war are stamped SAMPLE DATA.
 
+## Making the animated map (phase 3)
+
+The video needs Pillow and ffmpeg (with libx264). It writes a silent MP4,
+30fps, H.264, for Malfoy to add the narration and captions.
+
+```
+python -m wraeclast animate                        # out/anim_latest_vertical.mp4 (1080x1920)
+python -m wraeclast animate --both                 # vertical and 1920x1080 landscape
+python -m wraeclast animate --scenes day.json      # follow a timed scene list
+python -m wraeclast animate --write-scenes day.json  # save the default scene list to edit
+```
+
+From the database it shows the captures of the last 24 hours (`--hours N` for
+another window; `--from-json FILE --diff report.json` works too). The scene
+list format is documented at the top of `wraeclast/render/animate.py`: each
+beat has a start time, the narration line and a map action (overview, focus,
+flip, attack, highlight, counts). Without `--scenes` a daily list of about
+46 seconds is built from the war report.
+
+For nightly runs: the video is written to a temporary file and moved into
+place only when it is complete. If anything fails (a broken scene list,
+ffmpeg missing or failing), the command writes the static map as a PNG with
+the same name and exits with code 3, so the schedule still has a picture.
+A 46 second video takes about 100 seconds per size to render.
+
 ## Roles
 
 Malfoy runs point: briefs in HANDOFF.md, reviews diffs, runs tests,

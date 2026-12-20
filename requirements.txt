@@ -1,3 +1,5 @@
 # Ingestion and diff use the Python standard library only.
 # The map renderer (python -m wraeclast map) needs Pillow.
+# The animated map (python -m wraeclast animate) also needs the ffmpeg
+# program with libx264 (a system package, not a pip install).
 Pillow>=10.1

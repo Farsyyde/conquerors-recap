@@ -200,13 +200,18 @@ def moon_sprite(r: int) -> Image.Image:
     return im.resize((2 * r + 1, 2 * r + 1), Image.LANCZOS)
 
 
-def stamp(img: Image.Image):
-    """Diagonal SAMPLE DATA watermark for images made from fixtures."""
-    w, h = img.size
+@lru_cache(maxsize=4)
+def stamp_layer(w: int, h: int) -> Image.Image:
+    """The SAMPLE DATA watermark as a transparent layer of the given size."""
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     d.text((w // 2, h // 2), "SAMPLE DATA", font=font("body", w // 11), fill=(255, 255, 255, 34), anchor="mm")
-    layer = layer.rotate(28 if w > h else 62, resample=Image.BICUBIC)
+    return layer.rotate(28 if w > h else 62, resample=Image.BICUBIC)
+
+
+def stamp(img: Image.Image):
+    """Diagonal SAMPLE DATA watermark for images made from fixtures."""
+    layer = stamp_layer(*img.size)
     img.paste(layer, (0, 0), layer)
 
 
