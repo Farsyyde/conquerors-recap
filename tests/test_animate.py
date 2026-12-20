@@ -176,6 +176,27 @@ class AnimationTests(unittest.TestCase):
         self.assertLess(when[near], when[far])
         self.assertEqual(a.counts_at(4.0), END)
 
+    def test_counts_never_swing_past_the_final_numbers(self):
+        from wraeclast.render.animate import Animation, default_scenes
+        bouncy = report()
+        bouncy["flips"] = [
+            {"castle": 14, "from": "Karui", "to": "Maraketh", "captured": "2026-12-17T13:00:00Z"},
+            {"castle": 60, "from": "Maraketh", "to": "Karui", "captured": "2026-12-17T14:00:00Z"},
+            {"castle": 14, "from": "Maraketh", "to": "Karui", "captured": "2026-12-17T15:00:00Z"},
+            {"castle": 26, "from": "Ezomyte", "to": "Maraketh", "captured": "2026-12-17T16:00:00Z"},
+            {"castle": 60, "from": "Karui", "to": "Maraketh", "captured": "2026-12-17T17:00:00Z"},
+            {"castle": 40, "from": "Karui", "to": "Maraketh", "captured": "2026-12-18T01:00:00Z"},
+        ]
+        castles = fixture()["data"]
+        a = Animation(castles, bouncy, default_scenes(bouncy, castles), "landscape", warn=lambda m: None)
+        start, end = a.counts_at(0), a.counts_at(a.duration)
+        self.assertEqual(end, END)
+        for n in range(0, a.frame_count, 3):
+            now = a.counts_at(n / a.fps)
+            for f in END:
+                lo, hi = sorted((start[f], end[f]))
+                self.assertTrue(lo <= now[f] <= hi, f"{f} at {now[f]} outside {lo}..{hi} at frame {n}")
+
     def test_default_beats_follow_the_biggest_gainer(self):
         from wraeclast.render.animate import default_scenes, net_change
         net = net_change(FLIPS)

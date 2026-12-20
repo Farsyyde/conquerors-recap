@@ -46,8 +46,9 @@ Actions (one, or a list of them, per beat):
 - highlight: a ring around each named castle for the whole beat.
 - callout: the big count numbers of `factions` (or `faction`) pop when the
   narrator says them.
-- counts: every capture not yet shown lands in this beat, faction by faction
-  (biggest net gain first), and all three counts pop.
+- counts: every castle with captures not yet shown falls in this beat (all
+  of a castle's captures in one blow), faction by faction with the biggest
+  net gain first, and all three counts pop.
 
 Captures that no beat shows are already applied when the video starts.
 `line` is not drawn: it is there so the scene list and the narration stay in
@@ -368,35 +369,47 @@ class Animation:
                             todo.append(nxt)
                 elif kind == "sweep":
                     fct = a["factions"][0]
-                    todo = [q for q in (last_to(c, fct) for c in sorted(queue)) if q is not None]
+                    # Only castles the faction still holds at the end: a
+                    # sweep shows real gains, not castles it lost again.
+                    todo = [queue[c][-1] for c in sorted(queue)
+                            if queue[c][-1][2] is None and queue[c][-1][1]["to"] == fct]
                     dist = self._dist_from(fct, start_guess, {q[1]["castle"] for q in todo})
                     todo.sort(key=lambda q: (dist[q[1]["castle"]], q[0]))
                     for q in todo:
                         take(q, q[1]["castle"])
                 elif kind == "counts":
-                    todo = [q for qs in queue.values() for q in qs if q[2] is None]
+                    # One blow per castle: its captures not yet shown land in
+                    # the same moment, so the counts head straight for the
+                    # final numbers instead of swinging with every recapture.
+                    todo = []
+                    for c in sorted(queue):
+                        rest = [q for q in queue[c] if q[2] is None]
+                        if rest:
+                            take(rest[-1], c)
+                            todo.append(rest[-1])
                     order = sorted({q[1]["to"] for q in todo}, key=lambda f: (-net.get(f, 0), f))
                     dists = {f: self._dist_from(f, start_guess, {q[1]["castle"] for q in todo if q[1]["to"] == f})
                              for f in order}
                     todo.sort(key=lambda q: (order.index(q[1]["to"]), dists[q[1]["to"]][q[1]["castle"]], q[0]))
+                    slots = self._toward_final(todo, queue)
                     for fct in order:
                         self.callouts.append((b["start"] + 0.15, fct, 0.35))
                 else:
                     continue
-                if not todo:
+                if kind != "counts":
+                    slots = [[q] for q in todo]
+                if not slots:
                     continue
                 room = max(0.0, span - 0.3 - FLIP_LEN - 0.2)
-                if kind == "flip":
-                    gap = min(0.35, room / max(1, len(todo) - 1)) if len(todo) > 1 else 0
-                elif kind == "sweep":
-                    gap = min(0.45, room / max(1, len(todo) - 1)) if len(todo) > 1 else 0
-                else:
-                    gap = room / max(1, len(todo) - 1) if len(todo) > 1 else 0
-                for k, q in enumerate(todo):
-                    q[2] = b["start"] + 0.3 + k * gap
-                    if kind == "flip":
-                        self.big.add(q[0])
-                        self.flip_beat[q[0]] = b["start"]
+                n = len(slots)
+                cap = {"flip": 0.35, "sweep": 0.45}.get(kind, float("inf"))
+                gap = min(cap, room / (n - 1)) if n > 1 else 0
+                for k, group in enumerate(slots):
+                    for q in group:
+                        q[2] = b["start"] + 0.3 + k * gap
+                        if kind == "flip":
+                            self.big.add(q[0])
+                            self.flip_beat[q[0]] = b["start"]
 
         # Captures no beat shows ride along with the castle's previous one
         # (or are already done when the video starts), so the end state is
@@ -440,6 +453,49 @@ class Animation:
                 self.callouts.append((land, to, 0.18))
                 self.callouts.append((land, frm, 0.12))
         self.callouts.sort()
+
+    def _toward_final(self, todo, queue):
+        """Reorder a batch of castle changes so each faction's count moves
+        toward its final value and does not overshoot and come back."""
+        holder = {}
+        for c, qs in queue.items():   # who holds each castle before this batch
+            h = qs[0][1]["from"]
+            for q in qs:
+                done = q[2] if not isinstance(q[2], tuple) else q[2][1][2]
+                if isinstance(done, float):
+                    h = q[1]["to"]
+            holder[c] = h
+        final = Counter(c["faction"] for c in self.castles.values())
+        now = Counter(self.castles[c]["faction"] for c in self.castles if c not in holder)
+        now.update(holder.values())
+        out, left = [], list(todo)
+        while left:
+            def toward(q):
+                a, b = holder[q[1]["castle"]], q[1]["to"]
+                return a != b and now[b] < final[b] and now[a] > final[a]
+
+            def apply(q):
+                left.remove(q)
+                c = q[1]["castle"]
+                now[holder[c]] -= 1
+                now[q[1]["to"]] += 1
+                holder[c] = q[1]["to"]
+
+            pick = next((q for q in left if toward(q)), None)
+            if pick:
+                apply(pick)
+                out.append([pick])
+                continue
+            pick = next((q for q in left if holder[q[1]["castle"]] == q[1]["to"]), None) or left[0]
+            a, b = holder[pick[1]["castle"]], pick[1]["to"]
+            apply(pick)
+            # A swap (one castle each way) lands in one moment, so the counts
+            # do not wobble past their final values.
+            mate = next((q for q in left if holder[q[1]["castle"]] == b and q[1]["to"] == a), None) if a != b else None
+            if mate:
+                apply(mate)
+            out.append([pick] + ([mate] if mate else []))
+        return out
 
     def factions_at(self, t: float) -> dict:
         """Who holds each castle at time t (a capture counts when its blow lands)."""
