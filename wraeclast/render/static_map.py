@@ -275,8 +275,11 @@ def _window_phrase(diff: dict) -> str:
     return f"in the last {hours:g} hours"
 
 
-def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: bool):
-    """Castles per faction, a share bar, and won and lost in the window."""
+def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: bool,
+           numbers: bool = True, num_out: dict | None = None):
+    """Castles per faction, a share bar, and won and lost in the window.
+    With numbers=False the big counts are left out and their place (xy,
+    anchor, font size, color) goes into num_out, for the animated map to draw."""
     d = ImageDraw.Draw(img)
     x0, y0, x1, y1 = box
     d.rounded_rectangle(box, radius=16, fill=S.PANEL, outline=S.PANEL_EDGE, width=2)
@@ -315,7 +318,7 @@ def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: boo
             gx = cx0 + cw / 2 - gw / 2
             S.draw_shape(d, S.FACTION_SHAPE[f], gx + 13, row, 13, rgb, S.INK, 2)
             S.draw_text(d, (gx + 36, row), f, nf, S.CREAM, "lm")
-            S.draw_text(d, (cx0 + cw / 2, row + 74), str(counts.get(f, 0)), S.font("title", 92), rgb, "mm")
+            _num(d, f, (cx0 + cw / 2, row + 74), "mm", 92, rgb, counts, numbers, num_out)
             sub = _won_lost(land.get(f)) if diff is not None else "castles"
             S.draw_text(d, (cx0 + cw / 2, row + 150), sub, S.font("reg", 28), S.MUTED, "mm")
         else:
@@ -324,8 +327,15 @@ def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: boo
             S.draw_text(d, (cx0 + 40, row), f, S.font("body", 32), S.CREAM, "lm")
             sub = _won_lost(land.get(f)) if diff is not None else "castles held"
             S.draw_text(d, (cx0 + 40, row + 38), sub, S.font("reg", 24), S.MUTED, "lm")
-            S.draw_text(d, (cx0 + cw - 30, row + 14), str(counts.get(f, 0)), S.font("title", 76), rgb, "rm")
+            _num(d, f, (cx0 + cw - 30, row + 14), "rm", 76, rgb, counts, numbers, num_out)
     return flips
+
+
+def _num(d, f, xy, anchor, size, rgb, counts, numbers, num_out):
+    if num_out is not None:
+        num_out[f] = (xy, anchor, size, rgb)
+    if numbers:
+        S.draw_text(d, xy, str(counts.get(f, 0)), S.font("title", size), rgb, anchor)
 
 
 def _won_lost(s: dict | None) -> str:

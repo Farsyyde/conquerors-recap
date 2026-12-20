@@ -114,8 +114,12 @@ From the database it shows the captures of the last 24 hours (`--hours N` for
 another window; `--from-json FILE --diff report.json` works too). The scene
 list format is documented at the top of `wraeclast/render/animate.py`: each
 beat has a start time, the narration line and a map action (overview, focus,
-flip, attack, highlight, counts). Without `--scenes` a daily list of about
-46 seconds is built from the war report.
+flip, sweep, attack, highlight, callout, counts). Battles get crossed swords,
+sparks, a shockwave and a short screen shake; a faction's sweep washes its
+color across each castle it took, one after another; attacked castles get
+moving attack arrows; the big counts pop when they change or are called out.
+Without `--scenes` a daily list of 46 to 55 seconds is built from the war
+report, giving the most screen time to the faction with the biggest net gain.
 
 For nightly runs: the video is written to a temporary file and moved into
 place only when it is complete. If anything fails (a broken scene list,

@@ -99,7 +99,7 @@ class AnimationTests(unittest.TestCase):
             n = round(t * a.fps)
             self.assertColor(self.pixel(a.frame(n), a.to_screen(14, n / a.fps)), S.faction_rgb(fac))
         # Castle 26 flips in the counts beat, not before.
-        for t, fac in ((3.0, "Ezomyte"), (5.0, "Maraketh")):
+        for t, fac in ((3.0, "Ezomyte"), (5.9, "Maraketh")):
             n = round(t * a.fps)
             self.assertColor(self.pixel(a.frame(n), a.to_screen(26, n / a.fps)), S.faction_rgb(fac))
 
@@ -143,6 +143,55 @@ class AnimationTests(unittest.TestCase):
         self.assertTrue(45 <= a.duration <= 55)
         self.assertEqual(a.info()["captures_before_start"], 0)
         self.assertEqual(a.counts_at(a.duration), END)
+
+    def test_battle_effects_at_beat_boundaries(self):
+        a = self.anim()
+        blow = 1.0 + 0.3 + 0.6 * 0.45          # castle 14: beat start + lead + impact
+        mine = lambda t: {k for k, c, p in a.effects_at(t) if c == 14}  # noqa: E731
+        self.assertEqual(mine(1.0), set())                              # flip beat starts quiet
+        self.assertIn(14, {i for _, i, *_ in a._arrows_at(1.0, a.factions_at(1.0))})  # arrow already in
+        self.assertEqual(mine(blow + 0.05), {"swords", "burst", "shockwave", "shake"})
+        self.assertNotEqual(a.shake_at(blow + 0.05), (0.0, 0.0))
+        self.assertEqual(mine(3.0), set())                              # all over by the beat's end
+        self.assertEqual(a.shake_at(3.0), (0.0, 0.0))
+        # Captures landing in the counts beat burst, but do not shake the screen.
+        kinds = {k for t in [3.0 + n / 30 for n in range(60)] for k, c, p in a.effects_at(t) if c == 26}
+        self.assertIn("burst", kinds)
+        self.assertNotIn("shake", kinds)
+
+    def test_count_numbers_pop_when_they_change(self):
+        a = self.anim()
+        blow = 1.0 + 0.3 + 0.6 * 0.45
+        self.assertEqual(a.pop_at("Karui", 1.0), 1.0)
+        self.assertGreater(a.pop_at("Karui", blow + 0.15), 1.05)
+        self.assertEqual(a.pop_at("Karui", 2.5), 1.0)
+
+    def test_sweep_runs_outward_from_the_faction(self):
+        scenes = {"duration": 4.0, "beats": [{"start": 0.0, "action": {"type": "sweep", "faction": "Maraketh"}}]}
+        a = self.anim(scenes=scenes)
+        when = {c: t for t, _, c, *_ in a.events if t >= 0}
+        self.assertEqual(set(when), {26, 40})
+        dist = a._dist_from("Maraketh", a.start_fac, [26, 40])
+        near, far = sorted((26, 40), key=lambda c: dist[c])
+        self.assertLess(when[near], when[far])
+        self.assertEqual(a.counts_at(4.0), END)
+
+    def test_default_beats_follow_the_biggest_gainer(self):
+        from wraeclast.render.animate import default_scenes, net_change
+        net = net_change(FLIPS)
+        self.assertEqual(max(net, key=net.get), "Maraketh")
+        scenes = default_scenes(report(), fixture()["data"])
+        flips = [a for b in scenes["beats"] for a in (b["action"] if isinstance(b["action"], list) else [b["action"]])
+                 if isinstance(a, dict) and a.get("type") == "flip"]
+        self.assertTrue(flips)
+        self.assertEqual(flips[0]["to"], "Maraketh")
+
+    def test_zoom_stays_on_land(self):
+        a = self.anim()
+        x, y, w, h = a._rect_for([10])                                 # far east edge of the fixture
+        rx0, ry0, rx1, ry1 = a.region
+        self.assertLessEqual(x + w, rx1 + 1e-6)
+        self.assertGreaterEqual(x, rx0 - 1e-6)
 
     @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg not installed")
     def test_video_file(self):
