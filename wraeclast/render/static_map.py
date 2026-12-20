@@ -106,8 +106,12 @@ class _Plate:
         self.spacing = near[len(near) // 2] if near else scale
         self.node_r = max(8.0, min(20.0, self.spacing * 0.3))
 
-    def territory(self, castles: dict, seed: int = 11) -> Image.Image:
-        """Faction-tinted land on parchment with inked borders and a ragged coast."""
+    def cells(self, seed: int = 11):
+        """Which castle owns each cell of a coarse grid (each castle holds the
+        area closest to it), and how much of each cell is land. This does not
+        depend on factions, so the animated map computes it once."""
+        if getattr(self, "_cells", None) is not None:
+            return self._cells
         w, h, sp = self.w, self.h, self.spacing
         step = 5
         gw, gh = math.ceil(w / step), math.ceil(h / step)
@@ -143,6 +147,14 @@ class _Plate:
                 if a > 0:
                     owner[row + gx] = bk
                     land[row + gx] = 255 if a >= 1 else int(255 * a)
+        self._cells = (step, gw, gh, owner, land)
+        return self._cells
+
+    def territory(self, castles: dict, seed: int = 11, scale: int = 1) -> Image.Image:
+        """Faction-tinted land on parchment with inked borders and a ragged
+        coast. scale > 1 paints the same map at a larger size (for zooming)."""
+        step, gw, gh, owner, land = self.cells(seed)
+        w, h = self.w * scale, self.h * scale
 
         fac = [castles[i]["faction"] for i in self.ids]
         tint = Image.new("RGB", (gw, gh))
@@ -159,12 +171,15 @@ class _Plate:
                         if p >= 0 and fac[p] != fac[o]:
                             border[gy * gw + gx] = 255
 
-        tint = S.blur(tint.resize((w, h), Image.NEAREST), step * 0.8)
-        land_m = S.blur(Image.frombytes("L", (gw, gh), bytes(land)).resize((w, h), Image.BICUBIC), step * 0.6)
-        border_m = S.blur(Image.frombytes("L", (gw, gh), bytes(border)).resize((w, h), Image.BILINEAR), step * 0.45)
+        st = step * scale
+        tint = S.blur(tint.resize((w, h), Image.NEAREST), st * 0.8)
+        land_m = S.blur(Image.frombytes("L", (gw, gh), bytes(land)).resize((w, h), Image.BICUBIC), st * 0.6)
+        border_m = S.blur(Image.frombytes("L", (gw, gh), bytes(border)).resize((w, h), Image.BILINEAR), st * 0.45)
         border_m = border_m.point(lambda v: min(255, v * 2))
 
-        paper = S.parchment(w, h)
+        paper = S.parchment(self.w, self.h)
+        if scale != 1:
+            paper = paper.resize((w, h), Image.BICUBIC)
         inked = ImageChops.multiply(paper, tint).point(lambda v: min(255, int(v * 1.55)))
         ground = Image.blend(paper, inked, 0.86)
         ground = Image.composite(ImageChops.multiply(ground, Image.new("RGB", (w, h), (70, 54, 38))), ground, border_m)
@@ -260,8 +275,11 @@ def _window_phrase(diff: dict) -> str:
     return f"in the last {hours:g} hours"
 
 
-def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: bool):
-    """Castles per faction, a share bar, and won and lost in the window."""
+def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: bool,
+           numbers: bool = True, num_out: dict | None = None):
+    """Castles per faction, a share bar, and won and lost in the window.
+    With numbers=False the big counts are left out and their place (xy,
+    anchor, font size, color) goes into num_out, for the animated map to draw."""
     d = ImageDraw.Draw(img)
     x0, y0, x1, y1 = box
     d.rounded_rectangle(box, radius=16, fill=S.PANEL, outline=S.PANEL_EDGE, width=2)
@@ -300,7 +318,7 @@ def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: boo
             gx = cx0 + cw / 2 - gw / 2
             S.draw_shape(d, S.FACTION_SHAPE[f], gx + 13, row, 13, rgb, S.INK, 2)
             S.draw_text(d, (gx + 36, row), f, nf, S.CREAM, "lm")
-            S.draw_text(d, (cx0 + cw / 2, row + 74), str(counts.get(f, 0)), S.font("title", 92), rgb, "mm")
+            _num(d, f, (cx0 + cw / 2, row + 74), "mm", 92, rgb, counts, numbers, num_out)
             sub = _won_lost(land.get(f)) if diff is not None else "castles"
             S.draw_text(d, (cx0 + cw / 2, row + 150), sub, S.font("reg", 28), S.MUTED, "mm")
         else:
@@ -309,8 +327,15 @@ def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: boo
             S.draw_text(d, (cx0 + 40, row), f, S.font("body", 32), S.CREAM, "lm")
             sub = _won_lost(land.get(f)) if diff is not None else "castles held"
             S.draw_text(d, (cx0 + 40, row + 38), sub, S.font("reg", 24), S.MUTED, "lm")
-            S.draw_text(d, (cx0 + cw - 30, row + 14), str(counts.get(f, 0)), S.font("title", 76), rgb, "rm")
+            _num(d, f, (cx0 + cw - 30, row + 14), "rm", 76, rgb, counts, numbers, num_out)
     return flips
+
+
+def _num(d, f, xy, anchor, size, rgb, counts, numbers, num_out):
+    if num_out is not None:
+        num_out[f] = (xy, anchor, size, rgb)
+    if numbers:
+        S.draw_text(d, xy, str(counts.get(f, 0)), S.font("title", size), rgb, anchor)
 
 
 def _won_lost(s: dict | None) -> str:
