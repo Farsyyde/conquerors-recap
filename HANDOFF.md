@@ -161,3 +161,35 @@ review, merge only on Dom approval:
 Relay: git fetch origin, read HANDOFF.md from origin/main,
 Phase 3 section. Branch + PR, tests green, sample MP4
 described in PR body (do not commit it).
+
+## Phase 3 fix round: battle effects (Dec 19, 2026)
+
+Dom reviewed PR #3 stills Dec 19 and asked for more:
+animate it like a video, emphasize the action, fun and
+engaging little battle images. Same PR branch, fix round
+before merge:
+
+- Battle clash effects at flip/attack castles: crossed
+  swords icon pop, small explosion/burst particles,
+  shockwave ring, brief screen shake on big flips.
+- Territory sweep: when a faction surges, color wash
+  spreads across newly taken castles in sequence, not
+  all at once, synced to narrator beat.
+- Attack arrows: animated dashed arrows from attacker
+  region toward castle under attack.
+- Emphasis moments: zoom framing must fill the frame
+  (fix empty right side in PR #3 stills), big count
+  numbers pop with scale bounce when narrator calls them.
+- Scene selection must match the story: if Maraketh nets
+  +12, beats emphasize Maraketh gains, not the loser.
+  Weight beats by net territory change per faction.
+- Keep phone-readable, dark medieval style, original
+  drawn icons only, no game assets. Effects tasteful,
+  entertaining, not cluttered. Static fallback stays.
+- Tests still green, add coverage for battle effect
+  timing at beat boundaries if practical.
+- Sample: describe a short sample render in PR body,
+  do not commit video.
+
+Relay: git fetch origin, read HANDOFF.md from origin/main,
+Phase 3 fix round section, apply on PR #3 branch, push.
