@@ -121,3 +121,43 @@ Build a static map renderer on a branch, PR for Malfoy's review:
 Voice/cadence decided Dec 18: AI narrator rendered by Malfoy,
 daily shorts + weekly recap. Episode generator is Phase 3,
 wait for Malfoy's go after the map merges.
+
+## Phase 3 brief: animated interactive map (Dec 19, 2026)
+
+Dom approved Dec 19: make the map show what the narrator is
+talking about. Episode 1 is live, Episode 2 scheduled
+Dec 20 9:21pm AST. Daily pipeline: render night before,
+schedule 9:21pm AST next day, same format unless special.
+
+Build an animated map renderer on a branch, PR for Malfoy
+review, merge only on Dom approval:
+
+- Input: snapshot sequence (diff engine output) plus a
+  timed scene list: each beat has start time, narration
+  line, and map action.
+- Map actions per beat: castle flips animate color change
+  with a pulse/ring, under-attack castles throb, territory
+  counters tick to new values, camera zooms/pans to the
+  region being discussed then eases back to full map,
+  highlight ring on castles named in narration.
+- Output: 1080x1920 vertical MP4 (Shorts) and 1920x1080
+  landscape, 30fps, H.264, silent video track that Malfoy
+  muxes with narration and captions. Duration driven by
+  scene list, about 45-55s for daily.
+- Reuse Phase 2 static renderer style: dark medieval,
+  parchment, faction colors Karui red, Maraketh gold,
+  Ezomyte teal, counts and last-updated and unofficial
+  fan project label always visible, phone-readable.
+- Deterministic: same inputs, same frames. No network
+  calls beyond existing ingest. Do not commit snapshot
+  data, DB, or rendered videos.
+- Tests: synthetic fixture with known flips, assert frame
+  count, dimensions, counter values at beat boundaries,
+  flip castle color before/after its beat.
+- Keep it simple and robust for nightly unattended runs.
+  A failed render must not break the daily schedule:
+  static map fallback stays.
+
+Relay: git fetch origin, read HANDOFF.md from origin/main,
+Phase 3 section. Branch + PR, tests green, sample MP4
+described in PR body (do not commit it).
