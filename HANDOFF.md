@@ -193,3 +193,18 @@ before merge:
 
 Relay: git fetch origin, read HANDOFF.md from origin/main,
 Phase 3 fix round section, apply on PR #3 branch, push.
+
+## Shorts safe-zone layout fix (Dec 20, 2026)
+
+Dom approved Dec 20 after Episode 1 screenshot: YouTube
+Shorts UI covers bottom ~30% (captions, channel/title,
+Share, right rail), burying faction counts. Proper fix
+in renderer, alongside episode generator work:
+
+- Compress map vertically, lift score panel and captions
+  above bottom UI zone, keep right rail clear.
+- Counts, faction labels, last-updated, fan label all
+  fully readable with Shorts UI overlaid.
+- Applies to animated and static vertical renders.
+- Episode 3 tonight uses Malfoy's mux-stage shrink as
+  interim; renderer fix replaces it.
