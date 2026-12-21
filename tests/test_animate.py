@@ -176,6 +176,18 @@ class AnimationTests(unittest.TestCase):
         self.assertLess(when[near], when[far])
         self.assertEqual(a.counts_at(4.0), END)
 
+    def test_vertical_video_clears_the_shorts_player(self):
+        from wraeclast.render import style as S
+        from wraeclast.render.static_map import SHORTS_UI
+        a = self.anim("vertical")
+        blow = 1.0 + 0.3 + 0.6 * 0.45
+        for t in (0.0, blow + 0.12, 3.5, 5.9):                         # counts popping included
+            img = a.frame(round(t * a.fps))
+            for box in SHORTS_UI.values():
+                colors = img.crop(box).getcolors(1 << 20)
+                self.assertEqual([c for n, c in colors], [S.BG], (t, box))
+        self.assertEqual(a.info()["caption_box"], [30, 1166, 926, 1326])
+
     def test_counts_never_swing_past_the_final_numbers(self):
         from wraeclast.render.animate import Animation, default_scenes
         bouncy = report()

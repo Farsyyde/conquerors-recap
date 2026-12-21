@@ -98,6 +98,17 @@ Set `WAR_FLIP_Y=1` if the live map turns out upside down compared to the
 Atlas. Every map carries the last updated time and the unofficial fan project
 label. Maps from the built-in sample war are stamped SAMPLE DATA.
 
+### Vertical layout and the Shorts player
+
+The 1080x1920 layout keeps everything that must be read above the part of
+the screen that YouTube's Shorts player covers (the bottom 30%, with title,
+channel and captions) and clear of the right-hand button rail: header and
+fan label at the top, then the map, the territory strip, and an empty
+caption band at x 30 to 926, y 1166 to 1326 for the narration captions. The
+bottom of the frame is left plain dark. `map --vertical --ui-preview` also
+writes a copy with the player's overlay zones shaded, to check by eye. The
+same layout is used for the static and the animated vertical renders.
+
 ## Making the animated map (phase 3)
 
 The video needs Pillow and ffmpeg (with libx264). It writes a silent MP4,

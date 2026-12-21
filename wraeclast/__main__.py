@@ -87,6 +87,10 @@ def _map(a):
         out.parent.mkdir(parents=True, exist_ok=True)
         img.save(out)
         print(f"wrote {out} ({len(layout['castles'])} castles)")
+        if a.ui_preview and kind == "vertical":
+            prev = out.with_name(out.stem + "_shorts_ui.png")
+            static_map.shorts_ui_preview(img).save(prev)
+            print(f"wrote {prev} (Shorts player overlay shaded, for checking only)")
     return 0
 
 
@@ -169,6 +173,8 @@ def main(argv=None):
     d.add_argument("--diff", metavar="FILE", help="war report JSON from `diff --format json` to show")
     p.add_argument("--out", help="output PNG (with --both, used as the stem for both files)")
     p.add_argument("--labels", action="store_true", help="print castle numbers on the map")
+    p.add_argument("--ui-preview", action="store_true",
+                   help="also write the vertical map with the Shorts player overlay shaded")
     p = sub.add_parser("animate", help="animated map video, silent MP4 (needs Pillow and ffmpeg)")
     o = p.add_mutually_exclusive_group()
     o.add_argument("--landscape", action="store_true", help="1920x1080 (default 1080x1920 for Shorts)")

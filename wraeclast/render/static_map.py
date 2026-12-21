@@ -20,8 +20,12 @@ What is drawn:
 - Header with the channel name and "Last updated", a territory strip with
   castles per faction, and the unofficial fan project label.
 
-Sizes: 1920x1080 landscape, and 1080x1920 vertical for Shorts, where the wide
-Atlas is turned 90 degrees to fill the phone screen.
+Sizes: 1920x1080 landscape, and 1080x1920 vertical for Shorts. The vertical
+layout keeps everything that must be read out of the parts of the screen that
+YouTube's Shorts player covers (SHORTS_UI below): the bottom 30% (title,
+channel and caption area) and the right-hand button rail. The map, the
+territory strip and a caption band for the narration captions all sit above
+that line, and the strip and caption band stop short of the button rail.
 
 Pillow only. The returned layout lists every castle drawn with its position
 and size, so tests can check the map without reading pixels.
@@ -41,9 +45,50 @@ SIZES = {"landscape": (1920, 1080), "vertical": (1080, 1920)}
 
 # Frame boxes per orientation: map plate, territory strip, footer line.
 FRAME = {
-    "landscape": {"map": (40, 120, 1880, 858), "strip": (40, 874, 1880, 1030), "footer_y": 1056},
-    "vertical": {"map": (30, 226, 1050, 1494), "strip": (30, 1516, 1050, 1822), "footer_y": 1870},
+    "landscape": {"map": (40, 120, 1880, 858), "strip": (40, 874, 1880, 1030), "footer_y": 1056,
+                  "rotate": False, "captions": None},
+    # Shorts: header, map, strip and a caption band, all above the player's
+    # bottom overlay; strip and captions also clear of the right button rail.
+    "vertical": {"map": (30, 244, 1050, 830), "strip": (30, 848, 926, 1148), "footer_y": 216,
+                 "title_y": 100, "updated_y": 168, "rotate": False, "captions": (30, 1166, 926, 1326)},
 }
+
+# Parts of a 1080x1920 Short that YouTube's player draws over (approximate,
+# with a margin): the bottom 30% and the right-hand rail of buttons.
+SHORTS_UI = {"bottom": (0, 1344, 1080, 1920), "rail": (930, 960, 1080, 1920)}
+
+
+def header(img: Image.Image, orientation: str, last_update: str | None):
+    """Channel name, "Last updated" and the unofficial fan project label."""
+    W, H = img.size
+    fr = FRAME[orientation]
+    d = ImageDraw.Draw(img)
+    upd = f"Last updated {S.fmt_ts(last_update)}"
+    if orientation == "vertical":
+        S.brand_title(img, (W // 2, fr["title_y"]), S.font("title", 58), "mm")
+        S.draw_text(d, (W // 2, fr["updated_y"]), upd, S.font("body", 36), S.CREAM, "mm")
+        size = 26
+    else:
+        S.brand_title(img, (44, 24), S.font("title", 50))
+        S.draw_text(d, (W - 44, 62), upd, S.font("body", 32), S.CREAM, "rm")
+        size = 24
+    S.draw_text(d, (W // 2, fr["footer_y"]), config.FAN_LABEL,
+                S.fit_font(d, config.FAN_LABEL, "reg", size, W - 60), S.MUTED, "mm")
+
+
+def shorts_ui_preview(img: Image.Image) -> Image.Image:
+    """A copy of a vertical frame with the Shorts player's overlay zones
+    shaded, to check that nothing that must be read sits under them."""
+    out = img.convert("RGBA")
+    layer = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for box in SHORTS_UI.values():
+        d.rectangle(box, fill=(120, 140, 160, 110), outline=(200, 220, 240, 220), width=3)
+    f = S.font("body", 30)
+    d.text((40, 1380), "Shorts player overlay: title, channel, captions", font=f, fill=(235, 240, 245, 255))
+    d.text((1060, 1000), "buttons", font=f, fill=(235, 240, 245, 255), anchor="ra")
+    out.alpha_composite(layer)
+    return out.convert("RGB")
 
 # Set WAR_FLIP_Y=1 if live data shows the Atlas upside down.
 FLIP_Y = os.environ.get("WAR_FLIP_Y", "0") == "1"
@@ -292,7 +337,7 @@ def _strip(img: Image.Image, box, counts: dict, diff: dict | None, vertical: boo
         head = f"{flips} castle{'s' if flips != 1 else ''} changed hands {_window_phrase(diff)}"
     else:
         head = f"Castles held, {total} in all"
-    hf = S.font("body", int(26 * k))
+    hf = S.fit_font(d, head, "body", int(26 * k), x1 - x0 - 48)
     S.draw_text(d, (x0 + 24, y0 + int(22 * k)), head, hf, S.CREAM, "lm")
 
     # Share bar.
@@ -359,21 +404,14 @@ def render_map(castles, orientation: str = "landscape", last_update: str | None 
     fr = FRAME[orientation]
     vertical = orientation == "vertical"
     img = Image.new("RGB", (W, H), S.BG)
-    d = ImageDraw.Draw(img)
 
-    # Header: channel name and the feed's last update.
-    upd = f"Last updated {S.fmt_ts(last_update)}"
-    if vertical:
-        S.brand_title(img, (W // 2, 76), S.font("title", 58), "mm")
-        S.draw_text(d, (W // 2, 170), upd, S.font("body", 36), S.CREAM, "mm")
-    else:
-        S.brand_title(img, (44, 24), S.font("title", 50))
-        S.draw_text(d, (W - 44, 62), upd, S.font("body", 32), S.CREAM, "rm")
+    # Header: channel name, the feed's last update and the fan label.
+    header(img, orientation, last_update)
 
     mx0, my0, mx1, my1 = fr["map"]
-    plate = _Plate(castles, mx1 - mx0, my1 - my0, rotate=vertical)
+    plate = _Plate(castles, mx1 - mx0, my1 - my0, rotate=fr["rotate"])
     ground = plate.territory(castles)
-    _plate_decor(ground, vertical)
+    _plate_decor(ground, fr["rotate"])
     layer, drawn = _overlay(plate, castles, labels)
     ground = ground.convert("RGBA")
     ground.alpha_composite(layer)
@@ -383,9 +421,6 @@ def render_map(castles, orientation: str = "landscape", last_update: str | None 
     counts = {f: counts.get(f, 0) for f in config.FACTIONS} | {
         f: n for f, n in counts.items() if f not in config.FACTIONS}
     flips = _strip(img, fr["strip"], counts, diff, vertical)
-
-    S.draw_text(d, (W // 2, fr["footer_y"]), config.FAN_LABEL,
-                S.fit_font(d, config.FAN_LABEL, "reg", 30 if vertical else 24, W - 60), S.MUTED, "mm")
     if sample:
         S.stamp(img)
 
@@ -394,6 +429,7 @@ def render_map(castles, orientation: str = "landscape", last_update: str | None 
         v["y"] = round(v["y"] + my0, 1)
     layout = {
         "orientation": orientation, "size": [W, H], "map_box": list(fr["map"]),
+        "strip_box": list(fr["strip"]), "caption_box": list(fr["captions"]) if fr["captions"] else None,
         "castles": drawn, "counts": counts, "flips_in_period": flips,
         "last_update": last_update, "label": config.FAN_LABEL,
     }
