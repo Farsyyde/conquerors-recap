@@ -283,7 +283,9 @@ class Animation:
         self.map_box, self.strip_box, self.footer_y = fr["map"], fr["strip"], fr["footer_y"]
         mx0, my0, mx1, my1 = self.map_box
         self.mw, self.mh = mx1 - mx0, my1 - my0
-        self.plate = SM._Plate(self.castles, self.mw, self.mh, rotate=self.vertical)
+        self.rotate = fr["rotate"]
+        self.caption_box = fr["captions"]
+        self.plate = SM._Plate(self.castles, self.mw, self.mh, rotate=self.rotate)
         self.strength = {i: (0.5 if c["strength"] is None else max(0.0, min(1.0, float(c["strength"]))))
                          for i, c in self.castles.items()}
 
@@ -776,21 +778,12 @@ class Animation:
             self._chrome.move_to_end(key)
             return hit
         img = Image.new("RGB", (self.W, self.H), S.BG)
-        d = ImageDraw.Draw(img)
-        upd = f"Last updated {S.fmt_ts(self.last_update)}"
-        if self.vertical:
-            S.brand_title(img, (self.W // 2, 76), S.font("title", 58), "mm")
-            S.draw_text(d, (self.W // 2, 170), upd, S.font("body", 36), S.CREAM, "mm")
-        else:
-            S.brand_title(img, (44, 24), S.font("title", 50))
-            S.draw_text(d, (self.W - 44, 62), upd, S.font("body", 32), S.CREAM, "rm")
+        SM.header(img, self.orientation, self.last_update)
         diff = None
         if self.report:
             diff = {"flips": self.report.get("flips") or [], "window": self.report.get("window"), "land": land}
         nums = {}
         SM._strip(img, self.strip_box, counts, diff, self.vertical, numbers=False, num_out=nums)
-        S.draw_text(d, (self.W // 2, self.footer_y), config.FAN_LABEL,
-                    S.fit_font(d, config.FAN_LABEL, "reg", 30 if self.vertical else 24, self.W - 60), S.MUTED, "mm")
         self._chrome[key] = (img, nums)
         while len(self._chrome) > 4:
             self._chrome.popitem(last=False)
@@ -1006,7 +999,7 @@ class Animation:
         for x, y, r in moons:
             sp = S.moon_sprite(r)
             mimg.paste(sp, (int(x - sp.width / 2), int(y - sp.height / 2)), sp)
-        SM._plate_decor(mimg, self.vertical)
+        SM._plate_decor(mimg, self.rotate)
 
         counts = self.counts_at(t)
         chrome, nums = self._frame_chrome(counts, self.land_at(t))
@@ -1025,6 +1018,8 @@ class Animation:
         """Plain facts about the video, for tests and the render log."""
         return {
             "orientation": self.orientation, "size": [self.W, self.H], "fps": self.fps,
+            "map_box": list(self.map_box), "strip_box": list(self.strip_box),
+            "caption_box": list(self.caption_box) if self.caption_box else None,
             "duration": self.duration, "frames": self.frame_count,
             "beats": [{"start": b["start"], "end": b["end"], "line": b["line"],
                        "actions": [a["type"] for a in b["actions"]]} for b in self.scenes["beats"]],

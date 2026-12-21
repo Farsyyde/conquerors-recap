@@ -109,6 +109,23 @@ class MapTests(unittest.TestCase):
             main(["--db", str(self.dir / "missing.sqlite3"), "map"])
         self.assertIn("run ingest first", str(cm.exception.code))
 
+    def test_vertical_layout_clears_the_shorts_player(self):
+        from PIL import Image
+        from wraeclast.render import style as S
+        from wraeclast.render.static_map import SHORTS_UI, castles_from_payload, render_map
+        img, layout = render_map(castles_from_payload(fixture()), "vertical", "2026-12-18T12:00:00Z")
+        bottom = SHORTS_UI["bottom"][1]
+        rail_x, rail_y = SHORTS_UI["rail"][0], SHORTS_UI["rail"][1]
+        for name in ("map_box", "strip_box", "caption_box"):
+            x0, y0, x1, y1 = layout[name]
+            self.assertLessEqual(y1, bottom, name)
+            if y1 > rail_y:
+                self.assertLessEqual(x1, rail_x, name)
+        # Nothing at all is drawn where the player's overlay goes.
+        for box in SHORTS_UI.values():
+            colors = img.crop(box).getcolors(1 << 20)
+            self.assertEqual([c for n, c in colors], [S.BG], box)
+
 
 if __name__ == "__main__":
     unittest.main()
